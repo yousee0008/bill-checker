@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0d0d0a"/>
+<title>Bill Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0d0d0a;
+    --surface: #161612;
+    --border: #2a2820;
+    --gold: #d4af37;
+    --gold-dim: rgba(212,175,55,0.15);
+    --text: #f0ead6;
+    --text-dim: #8a8070;
+    --text-faint: #4a4438;
+    --green: #5cba6a;
+    --green-bg: rgba(60,140,70,0.15);
+    --green-border: rgba(80,180,90,0.25);
+    --red: #e06060;
+    --red-bg: rgba(180,50,50,0.15);
+    --red-border: rgba(200,70,70,0.25);
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 0 80px;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 52px 24px 28px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(212,175,55,0.06) 0%, transparent 100%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-tag {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: 10px;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .header h1 em {
+    color: var(--gold);
+    font-style: italic;
+  }
+
+  .header-sub {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── API KEY SECTION ── */
+  .section {
+    padding: 20px 20px 0;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .key-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .key-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 13px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .key-input:focus { border-color: var(--gold); }
+  .key-input::placeholder { color: var(--text-faint); }
+
+  .key-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    font-size: 16px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+  }
+
+  .key-toggle:active { border-color: var(--gold); }
+
+  .key-hint {
+    margin-top: 7px;
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.05em;
+    line-height: 1.6;
+  }
+
+  .key-hint a {
+    color: var(--gold);
+    text-decoration: none;
+    opacity: 0.8;
+  }
+
+  /* ── CAMERA / UPLOAD AREA ── */
+  .capture-area {
+    margin: 20px;
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .capture-area.has-image {
+    border-style: solid;
+    border-color: var(--border);
+  }
+
+  .capture-placeholder {
+    padding: 36px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .capture-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .capture-icon svg {
+    width: 28px;
+    height: 28px;
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .capture-text {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    letter-spacing: 0.03em;
+  }
+
+  /* ── ACTION BUTTONS ── */
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 20px;
+  }
+
+  .btn {
+    padding: 15px 10px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: opacity 0.15s, transform 0.1s;
+    -webkit-appearance: none;
+  }
+
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn:disabled { opacity: 0.35; pointer-events: none; }
+
+  .btn-camera {
+    background: var(--gold);
+    color: #0d0d0a;
+  }
+
+  .btn-gallery {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-check {
+    grid-column: 1 / -1;
+    background: var(--gold);
+    color: #0d0d0a;
+    padding: 17px;
+    font-size: 13px;
+    border-radius: 8px;
+    margin-top: 4px;
+  }
+
+  .btn-reset {
+    grid-column: 1 / -1;
+    background: transparent;
+    color: var(--text-faint);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+
+  /* ── PREVIEW ── */
+  #preview-img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    display: block;
+    background: #0d0d0a;
+  }
+
+  .preview-label-bar {
+    padding: 8px 14px;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .preview-label-bar span {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+  }
+
+  /* ── LOADER ── */
+  .loader {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px 20px;
+    text-align: center;
+  }
+
+  .loader.active { display: flex; }
+
+  .loader-ring {
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loader-text {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── RESULT ── */
+  .result {
+    display: none;
+    margin: 20px;
+    border-radius: 12px;
+    overflow: hidden;
+    animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .result.active { display: block; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .result-banner {
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .result-banner.ok {
+    background: var(--green-bg);
+    border: 1px solid var(--green-border);
+    border-bottom: none;
+  }
+
+  .result-banner.err {
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    border-bottom: none;
+  }
+
+  .result-emoji {
+    font-size: 2.2rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .result-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  .result-title.ok { color: var(--green); }
+  .result-title.err { color: var(--red); }
+
+  .result-subtitle {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+  }
+
+  .result-body {
+    padding: 20px 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+  }
+
+  .rl { /* result label */
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 18px;
+  }
+
+  .rl:first-child { margin-top: 0; }
+
+  .items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 6px;
+    border-left: 2px solid var(--border);
+    font-size: 13px;
+  }
+
+  .item-row .name { color: var(--text-dim); flex: 1; padding-right: 12px; }
+  .item-row .amt { color: var(--gold); font-weight: 500; white-space: nowrap; }
+
+  .totals-block {
+    background: rgba(0,0,0,0.2);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .total-row:last-child { border-bottom: none; }
+
+  .total-row .tl {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  .total-row .tv {
+    font-size: 1.1rem;
+    font-weight: 500;
+    font-family: 'Playfair Display', serif;
+  }
+
+  .tv.ok { color: var(--green); }
+  .tv.err { color: var(--red); }
+  .tv.gold { color: var(--gold); }
+
+  .diff-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 12px;
+  }
+
+  .diff-pill.over { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .diff-pill.under { background: rgba(212,175,55,0.1); color: var(--gold); border: 1px solid rgba(212,175,55,0.2); }
+
+  .summary-text {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── ERROR ── */
+  .error-box {
+    display: none;
+    margin: 0 20px;
+    padding: 16px 18px;
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--red);
+    line-height: 1.6;
+    letter-spacing: 0.03em;
+  }
+
+  .error-box.active { display: block; }
+
+  /* ── HIDDEN INPUTS ── */
+  input[type="file"] { display: none !important; }
+
+  /* ── SAFE AREA ── */
+  @supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .app { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <p class="header-tag">AI · Powered</p>
+    <h1>Bill <em>Checker</em></h1>
+    <p class="header-sub">Snap · Verify · Done</p>
+  </div>
+
+  <!-- API KEY -->
+  <div class="section" style="margin-top:20px;">
+    <p class="section-label">Anthropic API Key</p>
+    <div class="key-row">
+      <input class="key-input" id="apiKey" type="password" placeholder="sk-ant-api03-…" autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <button class="key-toggle" id="keyToggle" onclick="toggleKey()" title="Show/hide key">👁</button>
+    </div>
+    <p class="key-hint">Get your free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> · Saved in browser</p>
+  </div>
+
+  <!-- CAPTURE AREA -->
+  <div class="section" style="margin-top:20px;">
+    <p class="section-label">Bill Photo</p>
+  </div>
+
+  <div class="capture-area" id="captureArea">
+    <div class="capture-placeholder" id="placeholder">
+      <div class="capture-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><circle cx="12" cy="14" r="3"/></svg>
+      </div>
+      <p class="capture-text">Take a photo or choose from gallery<br/>to check your bill's calculations</p>
+    </div>
+    <div id="previewWrap" style="display:none;">
+      <img id="preview-img" alt="Bill preview"/>
+      <div class="preview-label-bar">
+        <span>Bill loaded</span>
+        <span id="imgSize">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="btn-row">
+    <button class="btn btn-camera" onclick="openCamera()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><circle cx="12" cy="14" r="3"/></svg>
+      Camera
+    </button>
+    <button class="btn btn-gallery" onclick="openGallery()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      Gallery
+    </button>
+    <button class="btn btn-check" id="checkBtn" disabled onclick="checkBill()">
+      ✦ &nbsp;Verify Calculation
+    </button>
+    <button class="btn btn-reset" id="resetBtn" style="display:none;" onclick="resetAll()">
+      ✕ &nbsp;Clear &amp; Start Over
+    </button>
+  </div>
+
+  <!-- LOADER -->
+  <div class="loader" id="loader">
+    <div class="loader-ring"></div>
+    <p class="loader-text">Reading bill &amp; checking numbers…</p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- RESULT -->
+  <div class="result" id="result"></div>
+
+</div>
+
+<!-- HIDDEN FILE INPUTS -->
+<input type="file" id="cameraInput" accept="image/*" capture="environment"/>
+<input type="file" id="galleryInput" accept="image/*"/>
+
+<script>
+  let imageBase64 = null;
+  let imageMime = 'image/jpeg';
+
+  // ── Restore saved API key
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('bchk_key');
+    if (saved) document.getElementById('apiKey').value = saved;
+  });
+
+  function toggleKey() {
+    const inp = document.getElementById('apiKey');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  function saveKey() {
+    const v = document.getElementById('apiKey').value.trim();
+    if (v) localStorage.setItem('bchk_key', v);
+  }
+
+  document.getElementById('apiKey').addEventListener('change', saveKey);
+  document.getElementById('apiKey').addEventListener('blur', saveKey);
+
+  // ── File inputs
+  document.getElementById('cameraInput').addEventListener('change', e => handleFile(e.target.files[0]));
+  document.getElementById('galleryInput').addEventListener('change', e => handleFile(e.target.files[0]));
+
+  function openCamera() { document.getElementById('cameraInput').click(); }
+  function openGallery() { document.getElementById('galleryInput').click(); }
+
+  function handleFile(file) {
+    if (!file) return;
+    imageMime = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      imageBase64 = dataUrl.split(',')[1];
+
+      // Show preview
+      document.getElementById('placeholder').style.display = 'none';
+      const wrap = document.getElementById('previewWrap');
+      wrap.style.display = 'block';
+      document.getElementById('preview-img').src = dataUrl;
+      document.getElementById('captureArea').classList.add('has-image');
+
+      // Size label
+      const kb = (file.size / 1024).toFixed(0);
+      document.getElementById('imgSize').textContent = kb + ' KB';
+
+      // Enable check button
+      document.getElementById('checkBtn').disabled = false;
+      document.getElementById('resetBtn').style.display = 'block';
+
+      // Clear old results
+      hideResult();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetAll() {
+    imageBase64 = null;
+    document.getElementById('placeholder').style.display = 'flex';
+    document.getElementById('previewWrap').style.display = 'none';
+    document.getElementById('captureArea').classList.remove('has-image');
+    document.getElementById('checkBtn').disabled = true;
+    document.getElementById('resetBtn').style.display = 'none';
+    document.getElementById('cameraInput').value = '';
+    document.getElementById('galleryInput').value = '';
+    hideResult();
+  }
+
+  function hideResult() {
+    document.getElementById('result').classList.remove('active');
+    document.getElementById('result').innerHTML = '';
+    document.getElementById('errorBox').classList.remove('active');
+    document.getElementById('loader').classList.remove('active');
+  }
+
+  function fmt(val, cur) {
+    if (val === null || val === undefined) return '—';
+    return (cur || '₹') + Number(val).toFixed(2);
+  }
+
+  async function checkBill() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey) { showError('Please enter your Anthropic API key above.'); return; }
+    if (!imageBase64) { showError('Please capture or upload a photo of the bill first.'); return; }
+
+    hideResult();
+    document.getElementById('loader').classList.add('active');
+    document.getElementById('checkBtn').disabled = true;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: imageMime, data: imageBase64 } },
+              { type: 'text', text: `Analyze this handwritten bill image.
+
+IMPORTANT: The NUMBERS ON THE LEFT SIDE of the bill are the amounts to add up. The right side has product names, descriptions, quantities — IGNORE those for calculation.
+
+Extract only the numbers from the LEFT SIDE column, sum them, and check if the written total matches.
+
+Respond ONLY in this exact JSON format (no markdown, no backticks, no extra text):
+{
+  "items": [
+    { "name": "Row 1", "amount": 12.50 },
+    { "name": "Row 2", "amount": 30.00 }
+  ],
+  "writtenTotal": 45.00,
+  "calculatedTotal": 42.50,
+  "isCorrect": false,
+  "summary": "Found 2 numbers on left side: 12.50 + 30.00 = 42.50 but written total is 45.00 — difference of 2.50",
+  "currency": "₹"
+}
+
+Rules:
+- Only extract numbers from the LEFT column
+- Ignore all text/names/quantities on the right
+- writtenTotal = total written at bottom of bill (null if none)
+- calculatedTotal = actual sum of left-side numbers
+- isCorrect = true only if they exactly match (null if no written total)
+- Use currency symbol from image, default ₹` }
+            ]
+          }]
+        })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      const text = data.content.map(b => b.text || '').join('');
+      const clean = text.replace(/```json|```/g, '').trim();
+      const r = JSON.parse(clean);
+
+      document.getElementById('loader').classList.remove('active');
+      renderResult(r);
+
+    } catch(e) {
+      document.getElementById('loader').classList.remove('active');
+      showError('Error: ' + (e.message || 'Could not analyse the bill. Check your API key and try again.'));
+    } finally {
+      document.getElementById('checkBtn').disabled = false;
+    }
+  }
+
+  function renderResult(r) {
+    const isOk = r.isCorrect === true;
+    const isNull = r.isCorrect === null || r.isCorrect === undefined;
+    const cur = r.currency || '₹';
+
+    const diff = (!isNull && r.writtenTotal !== null && r.calculatedTotal !== null)
+      ? Math.abs(r.calculatedTotal - r.writtenTotal).toFixed(2)
+      : null;
+
+    const isOver = (!isNull && r.calculatedTotal > r.writtenTotal);
+
+    let html = `
+      <div class="result-banner ${isOk ? 'ok' : (isNull ? 'ok' : 'err')}">
+        <div class="result-emoji">${isOk ? '✅' : (isNull ? '🔢' : '❌')}</div>
+        <div>
+          <div class="result-title ${isOk ? 'ok' : (isNull ? 'ok' : 'err')}">
+            ${isOk ? 'Calculation Correct!' : (isNull ? 'Numbers Found' : 'Calculation Error!')}
+          </div>
+          <div class="result-subtitle">
+            ${isOk ? 'All numbers add up perfectly' : (isNull ? 'No written total to verify against' : 'The total does not match')}
+          </div>
+        </div>
+      </div>
+      <div class="result-body">
+    `;
+
+    if (r.items && r.items.length > 0) {
+      html += `<p class="rl">Left-side numbers</p><div class="items-list">`;
+      r.items.forEach((item, i) => {
+        html += `<div class="item-row">
+          <span class="name">${item.name || 'Row ' + (i+1)}</span>
+          <span class="amt">${fmt(item.amount, cur)}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    html += `<p class="rl">Totals</p><div class="totals-block">`;
+    html += `<div class="total-row">
+      <span class="tl">Sum of numbers</span>
+      <span class="tv gold">${fmt(r.calculatedTotal, cur)}</span>
+    </div>`;
+
+    if (r.writtenTotal !== null && r.writtenTotal !== undefined) {
+      html += `<div class="total-row">
+        <span class="tl">Written total</span>
+        <span class="tv ${isOk ? 'ok' : 'err'}">${fmt(r.writtenTotal, cur)}</span>
+      </div>`;
+    }
+
+    html += `</div>`;
+
+    if (!isOk && !isNull && diff) {
+      html += `<div>
+        <span class="diff-pill ${isOver ? 'over' : 'under'}">
+          ${isOver ? '▲' : '▼'} Difference: ${cur}${diff} ${isOver ? '(numbers sum more)' : '(written total is more)'}
+        </span>
+      </div>`;
+    }
+
+    if (r.summary) {
+      html += `<p class="rl" style="margin-top:18px;">Analysis</p>
+        <p class="summary-text">${r.summary}</p>`;
+    }
+
+    html += `</div>`;
+
+    const el = document.getElementById('result');
+    el.innerHTML = html;
+    el.classList.add('active');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = '⚠ ' + msg;
+    el.classList.add('active');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+</script>
+</body>
+</html>
